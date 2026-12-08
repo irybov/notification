@@ -1,0 +1,1 @@
+Micronaut based alternative to Spring Boot's Bankdemo-Cloud Notificator module
