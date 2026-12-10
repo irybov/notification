@@ -12,14 +12,13 @@ import io.micronaut.test.support.TestPropertyProvider;
 import jakarta.inject.Inject;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.TestInstance.Lifecycle;
 import org.testcontainers.containers.RabbitMQContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 import java.io.IOException;
@@ -36,10 +35,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @MicronautTest
 @TestInstance(Lifecycle.PER_CLASS)
-@Testcontainers
 class ApplicationIT implements TestPropertyProvider {
 
-    @Container
     static final RabbitMQContainer rabbitmq =new RabbitMQContainer(DockerImageName.parse("rabbitmq:4.3.6-alpine"));
 
     private static final String EXCHANGE = RabbitTopologyInitializer.EXCHANGE;
@@ -66,9 +63,7 @@ class ApplicationIT implements TestPropertyProvider {
 
     @Override
     public Map<String, String> getProperties() {
-        if (!rabbitmq.isRunning()) {
-            rabbitmq.start();
-        }
+        if (!rabbitmq.isRunning()) rabbitmq.start();
         return Map.of(
                 "external.service.url", "http://localhost:4567/javalin",
                 "rabbitmq.host", rabbitmq.getHost(),
@@ -83,8 +78,7 @@ class ApplicationIT implements TestPropertyProvider {
         mockHttpServer = HttpServer.create(new InetSocketAddress("localhost", 4567), 0);
         mockHttpServer.createContext("/javalin/display", exchange -> {
             assertThat(exchange.getRequestMethod()).isEqualTo("POST");
-            assertThat(exchange.getRequestHeaders().getFirst("Content-Type"))
-                    .contains("application/json");
+            assertThat(exchange.getRequestHeaders().getFirst("Content-Type")).contains("application/json");
 
             String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             receivedBodies.add(body);
@@ -96,7 +90,6 @@ class ApplicationIT implements TestPropertyProvider {
         mockHttpServer.start();
 
         connection = connectionFactory.newConnection();
-        channel = connection.createChannel();
 
         data = new LinkedHashMap<>(2);
         data.put(1, -3.00);
@@ -109,6 +102,7 @@ class ApplicationIT implements TestPropertyProvider {
         receivedBodies.clear();
         failRequests.set(false);
         interceptor.getAtomicReference().set(null);
+        channel = connection.createChannel();
         channel.queuePurge(DLQ);
     }
 
@@ -180,6 +174,13 @@ class ApplicationIT implements TestPropertyProvider {
             GetResponse received = atomicMessage.get();
             assertThat(received.getProps().getHeaders().get("x-death")).isNotNull();
             assertThat(received.getBody()).isEqualTo(corrupted.getBytes(StandardCharsets.UTF_8));
+        }
+    }
+    
+    @AfterEach
+    void closeChannel() throws Exception {
+        if (channel != null && channel.isOpen()) {
+            channel.close();
         }
     }
 

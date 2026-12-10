@@ -10,6 +10,6 @@ import io.micronaut.http.client.annotation.Client;
 @Client("${external.service.url}")
 public interface DisplayClient {
 
-    @Post(uri = "/display", produces = MediaType.APPLICATION_JSON)
+    @Post(uri = "/display", processes = MediaType.APPLICATION_JSON)
     void send(@Body Map<Integer, Double> payload);
 }

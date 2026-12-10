@@ -1,6 +1,5 @@
 package com.github.irybov.notification;
 
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.micronaut.aop.InterceptorBean;
@@ -16,6 +15,7 @@ public class MyInterceptor implements MethodInterceptor<Object, Object> {
 
     @Override
     public Object intercept(MethodInvocationContext<Object, Object> context) {
+    	
         Object[] args = context.getParameterValues();
         if (args.length > 0 && args[0] instanceof String payload) {
             atomicMessage.set(payload);
@@ -23,7 +23,5 @@ public class MyInterceptor implements MethodInterceptor<Object, Object> {
         return context.proceed();
     }
 
-    public AtomicReference<String> getAtomicReference() {
-        return atomicMessage;
-    }
+    public AtomicReference<String> getAtomicReference() {return atomicMessage;}
 }

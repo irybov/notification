@@ -3,6 +3,7 @@ package com.github.irybov.notification;
 import java.io.IOException;
 import java.util.Map;
 
+import io.micronaut.context.BeanProvider;
 import io.micronaut.core.type.Argument;
 import io.micronaut.json.JsonMapper;
 import io.micronaut.rabbitmq.annotation.Queue;
@@ -14,10 +15,10 @@ public class DisplaySink {
     private static final Argument<Map<Integer, Double>> MAP_TYPE =
             Argument.mapOf(Integer.class, Double.class);
 
-    private final DisplayClient displayClient;
+    private final BeanProvider<DisplayClient> displayClient;
     private final JsonMapper jsonMapper;
 
-    public DisplaySink(DisplayClient displayClient, JsonMapper jsonMapper) {
+    public DisplaySink(BeanProvider<DisplayClient> displayClient, JsonMapper jsonMapper) {
         this.displayClient = displayClient;
         this.jsonMapper = jsonMapper;
     }
@@ -25,6 +26,7 @@ public class DisplaySink {
     @InterceptSink
     @Queue(value = RabbitTopologyInitializer.QUEUE, reQueue = false)
     public void receive(String data) throws IOException {
+    	
         if (data == null || data.isBlank()) {
             throw new IllegalArgumentException("Incoming message is empty");
         }
@@ -40,7 +42,6 @@ public class DisplaySink {
                 throw new IllegalArgumentException("Invalid map entry: " + entry);
             }
         }
-
-        displayClient.send(validatedMap);
+        displayClient.get().send(validatedMap);
     }
 }
